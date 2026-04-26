@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>国际税负比较 - 39国数据可视化</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+        
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+        
+        header p {
+            font-size: 14px;
+            color: #a0a0a0;
+        }
+        
+        .controls {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .control-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: flex-start;
+        }
+        
+        .control-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .control-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            background: white;
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: #1a1a2e;
+        }
+        
+        .country-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        
+        .country-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 10px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .country-item:hover {
+            background: #f0f0f0;
+        }
+        
+        .country-item.selected {
+            background: #1a1a2e;
+            color: white;
+            border-color: #1a1a2e;
+        }
+        
+        .country-item input {
+            display: none;
+        }
+        
+        .country-item .color-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        
+        .selected-count {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+        }
+        
+        .timeline-control {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .timeline-header h3 {
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .year-display {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a1a2e;
+            min-width: 80px;
+            text-align: center;
+        }
+        
+        .timeline-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+            margin: 10px 0;
+        }
+        
+        .timeline-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #1a1a2e;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        
+        .timeline-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #1a1a2e;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        
+        .timeline-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-play {
+            background: #1a1a2e;
+            color: white;
+        }
+        
+        .btn-play:hover {
+            background: #2a2a4e;
+        }
+        
+        .btn-reset {
+            background: #e0e0e0;
+            color: #333;
+        }
+        
+        .btn-reset:hover {
+            background: #d0d0d0;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            position: relative;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 500px;
+        }
+        
+        .legend-custom {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+            padding: 12px;
+            background: #fafafa;
+            border-radius: 8px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+        }
+        
+        .legend-line {
+            width: 30px;
+            height: 3px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+        
+        .legend-line.dashed {
+            background: repeating-linear-gradient(
+                to right,
+                transparent,
+                transparent 4px,
+                rgba(102, 102, 102, 0.8) 4px,
+                rgba(102, 102, 102, 0.8) 10px
+            );
+        }
+        
+        .legend-line.dotted {
+            background: repeating-linear-gradient(
+                to right,
+                transparent,
+                transparent 2px,
+                rgba(102, 102, 102, 0.8) 2px,
+                rgba(102, 102, 102, 0.8) 5px
+            );
+        }
+        
+        .legend-line.dashdot {
+            background: repeating-linear-gradient(
+                to right,
+                transparent,
+                transparent 5px,
+                rgba(102, 102, 102, 0.8) 5px,
+                rgba(102, 102, 102, 0.8) 8px,
+                transparent 8px,
+                transparent 12px,
+                rgba(102, 102, 102, 0.8) 12px,
+                rgba(102, 102, 102, 0.8) 15px
+            );
+        }
+        
+        .legend-line.longdash {
+            background: repeating-linear-gradient(
+                to right,
+                transparent,
+                transparent 8px,
+                rgba(102, 102, 102, 0.8) 8px,
+                rgba(102, 102, 102, 0.8) 16px
+            );
+        }
+        
+        .legend-line.longdashdot {
+            background: repeating-linear-gradient(
+                to right,
+                transparent,
+                transparent 10px,
+                rgba(102, 102, 102, 0.8) 10px,
+                rgba(102, 102, 102, 0.8) 18px,
+                transparent 18px,
+                transparent 22px,
+                rgba(102, 102, 102, 0.8) 22px,
+                rgba(102, 102, 102, 0.8) 25px
+            );
+        }
+        
+        .stats-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        
+        .data-table th, .data-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .data-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+        }
+        
+        .data-table tr:hover {
+            background: #fafafa;
+        }
+        
+        .data-table td:first-child {
+            font-weight: 500;
+        }
+        
+        .data-table td:last-child {
+            text-align: right;
+            font-family: monospace;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+            font-size: 12px;
+        }
+        
+        @media (max-width: 768px) {
+            .control-row {
+                flex-direction: column;
+            }
+            
+            .chart-wrapper {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌍 国际税负比较可视化</h1>
+            <p>39个国家宏观税负率动态比较 (1965-2024) | 数据来源：OECD</p>
+        </header>
+        
+        <div class="controls">
+            <div class="control-row">
+                <div class="control-group" style="flex: 0 0 200px;">
+                    <label>是否包含社保</label>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="includeSS" onchange="updateChart()">
+                        <label for="includeSS">包含社保 (oecd_ss)</label>
+                    </div>
+                </div>
+                
+                <div class="control-group" style="flex: 1;">
+                    <label>选择国家</label>
+                    <div class="country-selector" id="countrySelector">
+                    </div>
+                    <div class="selected-count">已选择: <span id="selectedCount">0</span> 个国家</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="timeline-control">
+            <div class="timeline-header">
+                <h3>📅 时间滑动条</h3>
+                <div class="year-display" id="yearDisplay">2012</div>
+            </div>
+            <input type="range" class="timeline-slider" id="yearSlider" min="1965" max="2024" value="2012" step="1">
+        </div>
+        
+        <div class="chart-container">
+            <div class="chart-wrapper">
+                <canvas id="taxChart"></canvas>
+            </div>
+            <div class="legend-custom" id="customLegend"></div>
+        </div>
+        
+        <div class="stats-panel">
+            <h3 style="margin-bottom: 16px; font-size: 14px; color: #333;"><span id="statsYear">2012</span>年各国宏观税负率</h3>
+            <table class="data-table" id="dataTable">
+                <thead>
+                    <tr>
+                        <th>国家</th>
+                        <th>税负率 (%)</th>
+                    </tr>
+                </thead>
+                <tbody id="dataTableBody">
+                </tbody>
+            </table>
+        </div>
+        
+        <footer>
+            <p>数据来源：OECD Tax Revenue Statistics | 中国数据：税收+社保收入</p>
+        </footer>
+    </div>
+
+    <script src="tax_data.js"></script>
+    <script>
+        const colorPalette = [
+            { color: '220, 20, 20', name: '红色' },
+            { color: '0, 102, 204', name: '蓝色' },
+            { color: '34, 139, 34', name: '绿色' },
+            { color: '255, 165, 0', name: '橙色' },
+            { color: '142, 68, 173', name: '紫色' },
+            { color: '0, 206, 209', name: '青色' },
+            { color: '220, 20, 60', name: '玫红' },
+            { color: '65, 105, 225', name: '蓝紫' },
+            { color: '50, 205, 50', name: '黄绿' },
+            { color: '255, 182, 193', name: '粉红' },
+            { color: '210, 105, 30', name: '棕色' },
+            { color: '176, 224, 230', name: '淡青' },
+            { color: '135, 206, 250', name: '天蓝' },
+            { color: '230, 230, 250', name: '淡紫' },
+            { color: '255, 218, 185', name: '桃色' },
+            { color: '175, 238, 238', name: '薄荷' },
+            { color: '255, 160, 122', name: '珊瑚' },
+        ];
+        
+        const lineStyles = [
+            { pattern: 'solid', name: '实线' },
+            { pattern: 'dash', name: '虚线' },
+            { pattern: 'dot', name: '点线' },
+            { pattern: 'dashdot', name: '点划线' },
+            { pattern: 'longdash', name: '长虚线' },
+            { pattern: 'longdashdot', name: '长点划线' },
+        ];
+        
+        let taxData = null;
+        let selectedCountries = new Set(['CHN']);
+        let chart = null;
+        let countryColorMap = {};
+        let currentYear = 2012;
+        
+        taxData = TAX_DATA;
+        
+        const countryNamesCN = {
+            'CHN': '中国', 'USA': '美国', 'JPN': '日本', 'DEU': '德国', 'FRA': '法国',
+            'GBR': '英国', 'ITA': '意大利', 'CAN': '加拿大', 'KOR': '韩国', 'MEX': '墨西哥',
+            'TUR': '土耳其', 'POL': '波兰', 'CZE': '捷克', 'HUN': '匈牙利', 'SVK': '斯洛伐克',
+            'SVN': '斯洛文尼亚', 'EST': '爱沙尼亚', 'AUS': '澳大利亚', 'AUT': '奥地利',
+            'BEL': '比利时', 'CHE': '瑞士', 'DNK': '丹麦', 'ESP': '西班牙', 'FIN': '芬兰',
+            'GRC': '希腊', 'IRL': '爱尔兰', 'LUX': '卢森堡', 'NLD': '荷兰', 'NOR': '挪威',
+            'NZL': '新西兰', 'PRT': '葡萄牙', 'SWE': '瑞典', 'RUS': '俄罗斯', 'BRA': '巴西',
+            'IDN': '印尼', 'IND': '印度', 'ISR': '以色列', 'SAU': '沙特', 'ZAF': '南非'
+        };
+        
+        let g7Countries = ['USA', 'JPN', 'DEU', 'GBR', 'FRA', 'ITA', 'CAN'];
+        
+        function loadData() {
+            try {
+                initCountrySelector();
+                initTimeline();
+                updateChart();
+                updateStats();
+            } catch (error) {
+                console.error('数据加载失败:', error);
+                alert('数据加载失败');
+            }
+        }
+        
+        function initTimeline() {
+            const slider = document.getElementById('yearSlider');
+            slider.addEventListener('input', function() {
+                currentYear = parseInt(this.value);
+                document.getElementById('yearDisplay').textContent = currentYear;
+                document.getElementById('statsYear').textContent = currentYear;
+                highlightYear(currentYear);
+                updateStats();
+            });
+        }
+        
+        function highlightYear(year) {
+            if (!chart) return;
+            
+            chart.data.datasets.forEach((dataset, datasetIndex) => {
+                const years = dataset.data.map(d => d.x);
+                const yearIndex = years.findIndex(y => Math.round(y) === year);
+                
+                dataset.pointRadius = dataset.data.map((d, i) => {
+                    if (Math.round(d.x) === year) {
+                        return datasetIndex === 0 ? 8 : (g7Countries.includes(Object.keys(countryColorMap)[datasetIndex - 1]) ? 6 : 4);
+                    }
+                    return 0;
+                });
+            });
+            
+            chart.update('none');
+        }
+
+        function initCountrySelector() {
+            const container = document.getElementById('countrySelector');
+            const countries = Object.keys(taxData).filter(code => code !== 'CHN');
+            
+            countries.sort((a, b) => {
+                if (g7Countries.includes(a) && !g7Countries.includes(b)) return -1;
+                if (!g7Countries.includes(a) && g7Countries.includes(b)) return 1;
+                return 0;
+            });
+            
+            countries.forEach((code, index) => {
+                const name = countryNamesCN[code] || taxData[code].name_cn || code;
+                const item = document.createElement('label');
+                item.className = 'country-item';
+                item.innerHTML = `
+                    <input type="checkbox" value="${code}" onchange="toggleCountry('${code}')">
+                    <span class="color-dot" style="background: #ccc; opacity: 0.3;"></span>
+                    ${name}
+                `;
+                container.appendChild(item);
+            });
+        }
+        
+        function toggleCountry(code) {
+            if (selectedCountries.has(code)) {
+                selectedCountries.delete(code);
+            } else {
+                selectedCountries.add(code);
+            }
+            updateChart();
+        }
+        
+        function updateStats() {
+            const includeSS = document.getElementById('includeSS').checked;
+            const dataKey = includeSS ? 'ss' : 'no_ss';
+            
+            const tableBody = document.getElementById('dataTableBody');
+            tableBody.innerHTML = '';
+            
+            const allData = [];
+            
+            if (taxData['CHN']?.[dataKey]?.[currentYear] !== undefined) {
+                allData.push({
+                    name: '中国',
+                    code: 'CHN',
+                    value: taxData['CHN'][dataKey][currentYear],
+                    isChina: true
+                });
+            }
+            
+            selectedCountries.forEach(code => {
+                if (code === 'CHN') return;
+                if (taxData[code]?.[dataKey]?.[currentYear] !== undefined) {
+                    allData.push({
+                        name: countryNamesCN[code] || code,
+                        code: code,
+                        value: taxData[code][dataKey][currentYear],
+                        isChina: false
+                    });
+                }
+            });
+            
+            allData.sort((a, b) => b.value - a.value);
+            
+            allData.forEach((item, index) => {
+                const row = document.createElement('tr');
+                if (item.isChina) {
+                    row.style.background = 'rgba(220, 20, 20, 0.1)';
+                    row.style.fontWeight = '600';
+                }
+                row.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>${item.value.toFixed(1)}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            if (allData.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td colspan="2" style="text-align: center; color: #999;">该年无数据</td>';
+                tableBody.appendChild(row);
+            }
+        }
+        
+        function updateChart() {
+            const includeSS = document.getElementById('includeSS').checked;
+            const dataKey = includeSS ? 'ss' : 'no_ss';
+            
+            const datasets = [];
+            let colorIndex = 0;
+            countryColorMap = {};
+            
+            if (taxData['CHN']) {
+                const years = Object.keys(taxData['CHN'][dataKey]).map(Number).sort();
+                const values = years.map(y => taxData['CHN'][dataKey][y]);
+                
+                datasets.push({
+                    label: '中国',
+                    data: years.map((y, i) => ({ x: y, y: values[i] })),
+                    borderColor: 'rgba(220, 20, 20, 1)',
+                    backgroundColor: 'rgba(220, 20, 20, 0.1)',
+                    borderWidth: 4,
+                    tension: 0.3,
+                    pointRadius: 0,
+                    pointHoverRadius: 8,
+                });
+                countryColorMap['CHN'] = { color: '220, 20, 20', pattern: 'solid', width: 4 };
+            }
+            
+            selectedCountries.forEach(code => {
+                if (code === 'CHN') return;
+                
+                const color = colorPalette[colorIndex % colorPalette.length];
+                const lineStyle = lineStyles[colorIndex % lineStyles.length];
+                
+                if (taxData[code]) {
+                    const years = Object.keys(taxData[code][dataKey]).map(Number).sort();
+                    const values = years.map(y => taxData[code][dataKey][y]);
+                    
+                    const isG7 = g7Countries.includes(code);
+                    const borderWidth = isG7 ? 2.5 : 1.5;
+                    const opacity = isG7 ? 1 : 0.6;
+                    
+                    datasets.push({
+                        label: countryNamesCN[code] || code,
+                        data: years.map((y, i) => ({ x: y, y: values[i] })),
+                        borderColor: `rgba(${color.color}, ${opacity})`,
+                        backgroundColor: `rgba(${color.color}, 0.1)`,
+                        borderWidth: borderWidth,
+                        borderDash: lineStyle.pattern === 'dash' ? [8, 4] :
+                                   lineStyle.pattern === 'dot' ? [2, 4] :
+                                   lineStyle.pattern === 'dashdot' ? [8, 4, 2, 4] :
+                                   lineStyle.pattern === 'longdash' ? [16, 8] :
+                                   lineStyle.pattern === 'longdashdot' ? [16, 8, 4, 8] : [],
+                        tension: 0.3,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                    });
+                    countryColorMap[code] = { color: color.color, pattern: lineStyle.pattern, width: borderWidth };
+                }
+                colorIndex++;
+            });
+            
+            const ctx = document.getElementById('taxChart').getContext('2d');
+            
+            if (chart) {
+                chart.destroy();
+            }
+            
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: {
+                                display: true,
+                                text: '年份',
+                                font: { size: 12 }
+                            },
+                            min: 1965,
+                            max: 2024,
+                            ticks: {
+                                stepSize: 5,
+                                callback: function(value) {
+                                    return value;
+                                }
+                            },
+                            grid: {
+                                color: function(context) {
+                                    if (context.tick.value === currentYear) {
+                                        return 'rgba(255, 0, 0, 0.3)';
+                                    }
+                                    return 'rgba(0, 0, 0, 0.05)';
+                                }
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '宏观税负率 (%)',
+                                font: { size: 12 }
+                            },
+                            min: 0,
+                            max: 50,
+                            ticks: {
+                                stepSize: 5,
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.08)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            updateCustomLegend();
+            highlightYear(currentYear);
+            document.getElementById('selectedCount').textContent = selectedCountries.size;
+            
+            document.querySelectorAll('.country-item').forEach(item => {
+                const checkbox = item.querySelector('input');
+                if (selectedCountries.has(checkbox.value)) {
+                    item.classList.add('selected');
+                    const colorInfo = countryColorMap[checkbox.value];
+                    if (colorInfo) {
+                        item.querySelector('.color-dot').style.background = `rgba(${colorInfo.color}, 0.8)`;
+                        item.querySelector('.color-dot').style.opacity = '1';
+                    }
+                } else {
+                    item.classList.remove('selected');
+                    item.querySelector('.color-dot').style.background = '#ccc';
+                    item.querySelector('.color-dot').style.opacity = '0.3';
+                }
+            });
+        }
+        
+        function updateCustomLegend() {
+            const container = document.getElementById('customLegend');
+            container.innerHTML = '';
+            
+            const includeSS = document.getElementById('includeSS').checked;
+            const dataKey = includeSS ? 'ss' : 'no_ss';
+            
+            Object.entries(countryColorMap).forEach(([code, info]) => {
+                const name = code === 'CHN' ? '中国' : (countryNamesCN[code] || code);
+                const isChina = code === 'CHN';
+                
+                const item = document.createElement('div');
+                item.className = 'legend-item';
+                const patternClass = info.pattern === 'solid' ? '' : info.pattern;
+                item.innerHTML = `
+                    <div class="legend-line ${patternClass}" style="
+                        background: rgba(${info.color}, ${isChina ? 1 : 0.7});
+                        height: ${info.width}px;
+                    "></div>
+                    <span style="font-weight: ${isChina ? '600' : '400'}">${name}</span>
+                `;
+                container.appendChild(item);
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>
